@@ -32,6 +32,8 @@ Expect **exit code 1**. Eight questions lost their source from the top five, twe
 
 Since LanceDB 0.23.0, the text index stems words by default. For instance, “presidents” also matches “president” and “presidency”. The expected paragraph for one question moved from rank 2 to 8. Restoring the earlier settings recovered all eight lost top-five hits in this experiment. It also changed which other questions benefited. Choose the trade-off for your own application.
 
+This compares the two ends only. [We ran the releases in between too](../../research/lancedb-every-release/): 162 of the same 300 questions lost their source at some point.
+
 ## Reproduce the views
 
 [Before](before.jsonl) and [after](after.jsonl) are the first of three runs per version. Each row contains the question, one expected paragraph ID and the first ten results. Some lower ranks vary between runs. The same eight questions lose their source at five across the three runs.

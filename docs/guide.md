@@ -35,6 +35,7 @@ It checks which sources were retrieved, not the wording of the generated answer.
 
 - [Four retrieval changes on 3,672 public queries](../research/rank-v4/README.md): dense, hybrid and two rerankers against a keyword baseline.
 - [Swapping only the embedding model](../research/rank-v5/README.md): the same model in fp32 instead of quint8 changes 579 first results ([corrected from 363](../research/rank-v5/README.md#correction-december-26-2026)).
+- [Every LanceDB release between two versions](../research/lancedb-every-release/README.md): comparing the first and the last names 8 lost questions; release by release, 162 lost their source at some point.
 - [The earlier 623-query run](../research/rank-v3/README.md).
 - [Explore the rankings in the browser](https://memora.services/benchmarks/recall-at-k.html?method=rerank&corpus=scifact&k=3&q=scifact-1363#explore).
 

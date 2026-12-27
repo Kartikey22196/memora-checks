@@ -4,7 +4,7 @@ LanceDB 0.17.0 and 0.42.1 score almost the same on the same 300 questions: 278 a
 
 We ran every release in between that installs, 39 in all. 162 questions lost their source at some point, and 153 of those have it again today. For eleven weeks in 2025, more than half of the 300 were missing theirs.
 
-**On these questions, search has been back at its old level since 0.25.3.** If you use LanceDB full-text search on 0.24.0 to 0.25.2, [upgrade](#if-you-are-on-one-of-those-releases).
+**On these questions, search has been back at its old level since 0.25.3.** If you use LanceDB full-text search on 0.24.0 to 0.25.2, or on 0.20.0 to 0.22.2 in Node, [upgrade](#if-you-are-on-one-of-those-releases).
 
 ![Questions out of 300 with their source in the first five results, for each LanceDB release: 278 at first, 253 from 0.22.1, 146 from 0.24.0, 231 from 0.25.0, 277 from 0.25.3 and 282 in the last one](chart.svg)
 
@@ -41,6 +41,8 @@ The other two public sets of [the two-year report](../../reports/2026-12-two-yea
 ## If you are on one of those releases
 
 Upgrade to 0.25.3 or later, then rebuild the text index. The Lance team [says the fix needs it](https://github.com/lance-format/lance/pull/4986). In our test, an index built with 0.24.0 went from 146 to 279 when 0.42.1 opened it, and to 282 after the rebuild.
+
+The Node package has the same dip under its own numbers. On the same 300 questions, `@lancedb/lancedb` finds 279 on 0.19.1, 146 from 0.20.0, 231 from 0.22.0, 277 on 0.22.3 and 282 on 0.42.1. Upgrade to 0.22.3 or later. [The script](node.mjs), run once on each of the eleven releases we tried.
 
 ## What to take from it
 

@@ -48,6 +48,56 @@ class RankedCommand(unittest.TestCase):
         self.assertIn("github.com/danielfullsite/memora-checks", err)  # the pointer goes to stderr, never into the report
         self.assertEqual(self.run_cli("--demo", "--format", "csv")[2], "")
 
+    def test_markdown_demo_prints_summary_and_rows_without_stderr(self):
+        code, out, err = self.run_cli("--demo", "--format", "markdown")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, "\n".join([
+            "recall@2: 0.5 before, 0.5 after (2 questions); 1 worse, 1 better, 0 mixed, 0 lower",
+            "",
+            "| question | status | lost | gained | rank before | rank after |",
+            "| --- | --- | --- | --- | --- | --- |",
+            '| refund window? | worse | ["returns-v2"] | [] | 1 | 3 |',
+            '| download an invoice? | better | [] | ["billing"] | 3 | 1 |',
+            "",
+        ]))
+
+    def test_markdown_escapes_questions_and_can_write_a_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b, report = (Path(tmp) / name for name in ("a.jsonl", "b.jsonl", "report.md"))
+            question = "Refund | invoice?\nNext line"
+            cases = {question: ["billing"], "Follow up": ["contact"]}
+            record(a, cases, lambda q: cases[q])
+            record(b, cases, lambda q: [] if q == question else cases[q])
+            code, out, err = self.run_cli(a, b, "--k", "1", "--format", "markdown", "--output", report)
+            self.assertEqual((code, out, err), (1, "", ""))
+            self.assertEqual(report.read_text(encoding="utf-8").splitlines()[-2:], [
+                r'| Refund \| invoice? Next line | worse | ["billing"] | [] | 1 |  |',
+                '| Follow up | same | [] | [] | 1 | 1 |',
+            ])
+
+    def test_markdown_against_prints_the_candidate_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base, candidate = (Path(tmp) / name for name in ("base.jsonl", "candidate.jsonl"))
+            cases = {"Refund?": ["returns"]}
+            record(base, cases, lambda q: ["returns"])
+            record(candidate, cases, lambda q: [])
+            code, out, err = self.run_cli(
+                base, "--against", candidate, "--labels", "Trial | A", "--k", "1", "--format", "markdown",
+            )
+            self.assertEqual((code, err), (1, ""))
+            self.assertEqual(out.splitlines(), [
+                f"baseline {base}, 1 candidates, 1 scored questions",
+                "",
+                "| candidate | recall before | recall after | worse | better | mixed | lower |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+                r"| Trial \| A | 1.0 | 0.0 | 1 | 0 | 0 | 0 |",
+            ])
+
+    def test_json_and_markdown_are_mutually_exclusive(self):
+        code, out, err = self.run_cli("--demo", "--json", "--format", "markdown")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("choose --json or --format markdown, not both", err)
+
     def test_csv_preserves_question_order_and_exact_ranked_cells(self):
         with tempfile.TemporaryDirectory() as tmp:
             a, b = (Path(tmp) / name for name in ("a.jsonl", "b.jsonl"))

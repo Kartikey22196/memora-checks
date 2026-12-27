@@ -11,6 +11,7 @@ import { check } from "../src/checks.js";
 
 const cli = fileURLToPath(new URL("../cli/check.js", import.meta.url));
 const python = fileURLToPath(new URL("../../python/memora_checks/ranked.py", import.meta.url));
+const pythonCommand = process.platform === "win32" ? "python" : "python3";
 const dir = mkdtempSync(join(tmpdir(), "memora-ranked-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 const file = (name, rows) => {
@@ -309,7 +310,8 @@ test("ranked candidates write text, CSV, and JSON to --output matching Python", 
 });
 
 test("Markdown demo prints a pasteable table with no next-step message", () => {
-  const result = run(process.execPath, [cli, "--demo", "--format", "markdown"]);
+  const flags = ["--demo", "--format", "markdown"];
+  const result = run(process.execPath, [cli, ...flags]);
   assert.deepEqual([result.status, result.stderr], [0, ""]);
   assert.equal(result.stdout, [
     "recall@2: 0.5 before, 0.5 after (2 questions); 1 worse, 1 better, 0 mixed, 0 lower",
@@ -320,6 +322,8 @@ test("Markdown demo prints a pasteable table with no next-step message", () => {
     '| download an invoice? | better | [] | ["billing"] | 3 | 1 |',
     "",
   ].join("\n"));
+  const py = run(pythonCommand, [python, ...flags]);
+  assert.deepEqual([py.status, py.stdout, py.stderr], [0, result.stdout, ""]);
 });
 
 test("Markdown keeps CSV row order, empty ranks, and escapes pipe cells", () => {
@@ -346,6 +350,8 @@ test("Markdown keeps CSV row order, empty ranks, and escapes pipe cells", () => 
   ].join("\n");
   const stdout = run(process.execPath, [cli, ...flags]);
   assert.deepEqual([stdout.status, stdout.stdout, stdout.stderr], [1, expected, ""]);
+  const py = run(pythonCommand, [python, ...flags]);
+  assert.deepEqual([py.status, py.stdout, py.stderr], [1, expected, ""]);
   const output = join(dir, "ranked.md");
   const saved = run(process.execPath, [cli, ...flags, "--output", output]);
   assert.deepEqual([saved.status, saved.stdout, saved.stderr], [1, "", ""]);
@@ -369,6 +375,8 @@ test("Markdown candidate table preserves labels and honors output and loss gate"
   ].join("\n");
   const result = run(process.execPath, [cli, ...flags]);
   assert.deepEqual([result.status, result.stdout, result.stderr], [1, expected, ""]);
+  const py = run(pythonCommand, [python, ...flags]);
+  assert.deepEqual([py.status, py.stdout, py.stderr], [1, expected, ""]);
   const output = join(dir, "against.md");
   const saved = run(process.execPath, [cli, ...flags, "--output", output, "--report-only"]);
   assert.deepEqual([saved.status, saved.stdout, saved.stderr], [0, "", ""]);

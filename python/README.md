@@ -137,7 +137,7 @@ Reads a query log (JSON Lines, a JSON list, CSV with a header, or one question p
 memora-checks base.jsonl --against l12.jsonl bge.jsonl mpnet.jsonl --k 5 --labels L12,bge-small,mpnet
 ```
 
-One table, one row per candidate (recall before and after, worse, better, mixed, lower), then the questions that got worse in every candidate, then each candidate's own list. Exit code 1 if any candidate exceeds `--max-lost`. `--format csv` gives the table; `--format html --output report.html` gives the table followed by a full side-by-side page per candidate; `--json` gives every result under `candidates`.
+One table, one row per candidate (recall before and after, worse, better, mixed, lower), then the questions that got worse in every candidate, then each candidate's own list. Exit code 1 if any candidate exceeds `--max-lost`. `--format csv` gives the table; `--format markdown` gives a summary and a table for a pull request; `--format html --output report.html` gives the table followed by a full side-by-side page per candidate; `--json` gives every result under `candidates`.
 
 ## A report you can open
 

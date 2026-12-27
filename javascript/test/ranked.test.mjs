@@ -242,6 +242,25 @@ test("baseline-from-git compares the current file with its committed version", (
   rmSync(root, { recursive: true, force: true });
 });
 
+test("baseline-from-git reads the right file inside a git hook", () => {
+  const root = mkdtempSync(join(tmpdir(), "memora-git-"));
+  const candidate = join(root, "data", "results.jsonl");
+  const line = (retrieved) => JSON.stringify({ id: "q", relevant: ["x"], retrieved }) + "\n";
+  mkdirSync(join(root, "data"));
+  // The file with the same name at the top of the repository would be the wrong baseline.
+  writeFileSync(join(root, "results.jsonl"), line(["y", "z", "x"]));
+  writeFileSync(candidate, line(["x", "y"]));
+  assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
+  assert.equal(spawnSync("git", ["add", "."], { cwd: root }).status, 0);
+  assert.equal(spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial"], { cwd: root }).status, 0);
+  writeFileSync(candidate, line(["y", "z", "x"]));
+  const args = [cli, "--baseline-from-git", "HEAD", candidate, "--k", "2"];
+  const js = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, GIT_DIR: join(root, ".git") } });
+  assert.deepEqual([js.status, js.stderr], [1, ""]);
+  assert.match(js.stdout, /WORSE q: lost x \(rank 1 -> rank 3\)/);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test("first-result check names the differing question index and both questions", () => {
   const baseline = [
     { question: "First?", expected: "a", actual: "a" },

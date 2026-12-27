@@ -61,6 +61,8 @@ pip install memora-checks                  # Python 3.10 or later
 npm install --save-dev memora-checks       # Node.js 20 or later
 ```
 
+Can't add a package to your CI? [Copy one Python file](docs/guides/copy-one-file.md) into your repository instead.
+
 To try it on a small made-up example before you add it to a project:
 
 ```sh

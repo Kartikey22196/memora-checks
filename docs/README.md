@@ -37,6 +37,7 @@ You can also record questions without an expected source. The comparison then li
 - [README badge](../examples/github-actions/README.md#put-the-result-in-your-readme)
 - [pytest fixtures](../python/README.md#inside-pytest)
 - [pre-commit hook](guide.md#make-the-check-part-of-your-next-release)
+- [One file, no package](guides/copy-one-file.md): for CI jobs that only run code from your own repository
 
 ## Reports
 

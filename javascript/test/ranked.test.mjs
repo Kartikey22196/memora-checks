@@ -261,6 +261,22 @@ test("baseline-from-git reads the right file inside a git hook", () => {
   rmSync(root, { recursive: true, force: true });
 });
 
+test("baseline-from-git reads a committed file larger than 1 MB", () => {
+  const root = mkdtempSync(join(tmpdir(), "memora-git-"));
+  const candidate = join(root, "results.jsonl");
+  const note = "x".repeat(2 ** 20);
+  const line = (retrieved) => JSON.stringify({ id: "q", relevant: ["a"], retrieved, note }) + "\n";
+  writeFileSync(candidate, line(["a"]));
+  assert.equal(spawnSync("git", ["init", "-q", root]).status, 0);
+  assert.equal(spawnSync("git", ["add", "."], { cwd: root }).status, 0);
+  assert.equal(spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial"], { cwd: root }).status, 0);
+  writeFileSync(candidate, line(["b"]));
+  const js = run(process.execPath, [cli, "--baseline-from-git", "HEAD", candidate, "--k", "1"]);
+  assert.deepEqual([js.status, js.stderr], [1, ""]);
+  assert.match(js.stdout, /WORSE q: lost a \(rank 1 -> not returned\)/);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test("first-result check names the differing question index and both questions", () => {
   const baseline = [
     { question: "First?", expected: "a", actual: "a" },

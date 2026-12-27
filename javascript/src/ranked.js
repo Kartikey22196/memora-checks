@@ -474,7 +474,10 @@ function baselineFromGit(ref, candidate) {
     cwd: dirname(path),
     env,
     encoding: "buffer",
+    // Without this, Node gives up on files over 1 MB.
+    maxBuffer: Infinity,
   });
+  if (shown.error?.code === "ENOENT") throw new Error("git is not installed, or the folder of the file does not exist");
   if (shown.status !== 0)
     throw new Error(new TextDecoder().decode(shown.stderr).trim() || `could not read ${candidate} at ${ref}`);
   const folder = mkdtempSync(join(tmpdir(), "memora-checks-"));

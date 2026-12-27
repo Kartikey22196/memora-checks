@@ -2,7 +2,10 @@
 // Show which questions got worse between two retrieval runs. Same rules and output as python/memora_checks/ranked.py.
 // No dependencies, no network.
 import { appendFile, readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { basename, extname, join } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { basename, dirname, extname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { parseArgs } from "node:util";
 import { htmlReport, style, escape } from "./ranked-html.js";
 
@@ -422,11 +425,13 @@ function csvRows(rows) {
 
 export const usage = `Usage: memora-checks BEFORE AFTER --k N [options]
        memora-checks BEFORE --against CANDIDATE [CANDIDATE ...] --k N [options]
+       memora-checks --baseline-from-git REF CANDIDATE --k N [options]
        memora-checks --demo
 
 BEFORE and AFTER are files, or folders with several runs of the same version.
 
   --k N             How many results reach your model
+  --baseline-from-git REF  Compare the one positional file against itself as it was at this git ref
   --fields NAMES    Names in your own file: rows=results,id=query_id,relevant=gold,retrieved=ids
   --same NAMES      Refuse to compare if these differ between runs: index,model
   --labels NAMES    Comma-separated names for --against candidates
@@ -458,6 +463,25 @@ function pairs(value) {
       return [pair.slice(0, cut), pair.slice(cut + 1)];
     }),
   );
+}
+
+function baselineFromGit(ref, candidate) {
+  const path = candidate;
+  const env = { ...process.env };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  const shown = spawnSync("git", ["show", `${ref}:./${basename(path)}`], {
+    cwd: dirname(path),
+    env,
+    encoding: "buffer",
+  });
+  if (shown.status !== 0)
+    throw new Error(new TextDecoder().decode(shown.stderr).trim() || `could not read ${candidate} at ${ref}`);
+  const folder = mkdtempSync(join(tmpdir(), "memora-checks-"));
+  const baseline = join(folder, basename(path));
+  writeFileSync(baseline, shown.stdout);
+  process.once("exit", () => rmSync(folder, { recursive: true, force: true }));
+  return baseline;
 }
 
 /** Refuse to compare runs that say they used different data, index or settings. */
@@ -565,6 +589,7 @@ export async function main(argv) {
       tokens: true,
       options: {
         k: { type: "string" },
+        "baseline-from-git": { type: "string" },
         against: { type: "boolean" },
         labels: { type: "string" },
         fields: { type: "string" },
@@ -604,6 +629,12 @@ export async function main(argv) {
     }
     const fields = values.fields ? pairs(values.fields) : {};
     const k = values.k ?? (fields.hit ? "1" : undefined);
+    if (values["baseline-from-git"]) {
+      if (positionals.length !== 1 || values.against)
+        throw new Error("--baseline-from-git takes exactly one file and no --against");
+      const candidate = positionals[0];
+      positionals.unshift(baselineFromGit(values["baseline-from-git"], candidate));
+    }
     if (positionals.length < 2 || (!values.against && positionals.length !== 2) || k === undefined) throw new Error("name the two files and --k, or use --demo");
     if (!/^\d+$/.test(k) || !Number(k) || !/^\d+$/.test(values["max-lost"]))
       throw new Error("--k must be at least 1 and --max-lost at least 0");

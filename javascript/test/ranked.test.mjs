@@ -224,6 +224,24 @@ test("the older first-result check still works, and a .jsonl file asks for --k",
   assert.match(asked.stderr, /add --k/);
 });
 
+test("baseline-from-git compares the current file with its committed version", () => {
+  const root = mkdtempSync(join(tmpdir(), "memora-git-"));
+  const candidate = join(root, "results [1].jsonl");
+  writeFileSync(candidate, JSON.stringify({ id: "q", relevant: ["a"], retrieved: ["a"] }) + "\n");
+  assert.equal(spawnSync("git", ["init", "-q", "-b", "main", root]).status, 0);
+  assert.equal(spawnSync("git", ["add", "."], { cwd: root }).status, 0);
+  assert.equal(spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "initial"], { cwd: root }).status, 0);
+  writeFileSync(candidate, JSON.stringify({ id: "q", relevant: ["a"], retrieved: ["b"] }) + "\n");
+  const args = ["--baseline-from-git", "HEAD", candidate, "--k", "1"];
+  const js = run(process.execPath, [cli, ...args]);
+  const py = process.platform === "win32"
+    ? run("py", ["-3", python, ...args])
+    : run(pythonCommand, [python, ...args]);
+  assert.deepEqual([js.status, js.stdout], [1, py.stdout]);
+  assert.match(js.stdout, /WORSE q: lost a \(rank 1 -> not returned\)/);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test("first-result check names the differing question index and both questions", () => {
   const baseline = [
     { question: "First?", expected: "a", actual: "a" },

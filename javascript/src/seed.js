@@ -68,7 +68,7 @@ function columns(text, delimiter, field, name) {
   const rows = delimited(text, delimiter);
   const { value: header } = rows.next();
   if (!header?.length) return [];
-  if (delimiter === "," && header.length === 1 && header[0].includes(";")) {
+  if (delimiter === "," && header.length === 1 && header[0] !== field && header[0].includes(";")) {
     return columns(text, ";", field, name);
   }
   const names = field ? [field] : ASKED;

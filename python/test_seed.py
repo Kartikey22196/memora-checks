@@ -59,6 +59,8 @@ class Read(unittest.TestCase):
             self.assertEqual(read(path), ["How do I get a refund", "Refund; how long?"])
             path.write_text('"user";"msg"\n1;"A, B; or C?"\n', encoding="utf-8")
             self.assertEqual(read(path, "msg"), ["A, B; or C?"])
+            path.write_text('"question;raw"\nRefund; how long?\n', encoding="utf-8")
+            self.assertEqual(read(path, "question;raw"), ["Refund; how long?"])
             path.write_text('question,"user;id"\nRefund; how long?,1\n', encoding="utf-8")
             self.assertEqual(read(path), ["Refund; how long?"])
             tab = path.with_suffix(".tsv")

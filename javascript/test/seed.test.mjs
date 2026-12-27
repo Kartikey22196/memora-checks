@@ -70,6 +70,8 @@ test("seed detects semicolon CSV from the header and keeps other delimiters", as
   assert.deepEqual(await read(log), ["How do I get a refund", "Refund; how long?"]);
   const custom = file("custom.csv", '"user";"msg"\n1;"A, B; or C?"\n');
   assert.deepEqual(await read(custom, "msg"), ["A, B; or C?"]);
+  const single = file("single.csv", '"question;raw"\nRefund; how long?\n');
+  assert.deepEqual(await read(single, "question;raw"), ["Refund; how long?"]);
   const csv = file("comma.csv", 'question,"user;id"\nRefund; how long?,1\n');
   assert.deepEqual(await read(csv), ["Refund; how long?"]);
   const tab = file("tab.tsv", "question\tuser\nRefund; how long?\t1\n");

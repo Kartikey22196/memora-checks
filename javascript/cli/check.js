@@ -129,7 +129,7 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv[0] === "init" || argv[0] === "run") return (await import("./start.js")).main(argv);
   if (argv[0] === "seed") return (await import("../src/seed.js")).main(argv.slice(1));
-  if (argv.some((arg) => ["--k", "--demo", "--fields", "--against"].includes(arg.split("=")[0])))
+  if (argv.some((arg) => ["--k", "--demo", "--fields", "--against", "--baseline-from-git"].includes(arg.split("=")[0])))
     return ranked.main(argv.filter((arg) => arg !== "--no-telemetry"));
   let args;
   try {

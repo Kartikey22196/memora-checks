@@ -11,16 +11,26 @@ const KINDS = ["worse", "better", "mixed", "lower"];
 /**
  * Ask your retriever every question and save the ranked source IDs, one JSON line each.
  * Pass { question: [expected source, ...] } or a Map, or only the questions if you have no expected sources yet.
+ * A single expected source needs no list.
  */
 export async function record(path, cases, retrieve) {
   const labeled = cases instanceof Map || typeof cases?.[Symbol.iterator] !== "function";
   const entries = cases instanceof Map ? [...cases] : labeled ? Object.entries(cases) : [...new Set(cases)].map((id) => [id]);
   let lines = "";
   for (const [id, expected] of entries) {
-    const row = labeled ? { id, relevant: [...expected] } : { id };
-    lines += JSON.stringify({ ...row, retrieved: [...(await retrieve(id))] }) + "\n";
+    const where = `question ${JSON.stringify(id)}`;
+    const single = typeof expected === "string" || Number.isInteger(expected);
+    const row = labeled ? { id, relevant: recorded(single ? [expected] : expected, `${where}: relevant`) } : { id };
+    lines += JSON.stringify({ ...row, retrieved: recorded(await retrieve(id), `${where}: retrieved`, true) }) + "\n";
   }
   await writeFile(path, lines);
+}
+
+// The IDs as they are, checked by the rules for reading the file again. Text is iterable too, letter by letter.
+function recorded(value, where, gaps) {
+  const list = typeof value !== "string" && typeof value?.[Symbol.iterator] === "function" ? [...value] : value;
+  ids(list, where, gaps);
+  return list;
 }
 
 function ids(value, where, gaps = false) {
